@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""
+make.fun bounty: 'Sum up 3 December's world news in one image'
+Entry program — generates one 1024x1024 image (PNG, under 1 MB)
+summarising world news of Thursday 3 December 2026.
+
+How to run:  python3 main.py
+Output:      news-3-dec-2026.png  (1024x1024, < 1 MB)
+
+Stories verified 4 Dec 2026 from Reuters / AP / AFP / BBC / CNN /
+IOM / ANI (see README.md). Each headline below is a fact reported
+on 3 Dec 2026; wording is kept short so it stays readable at
+1024x1024. Rendering is fully deterministic (fixed fonts, no
+randomness, no network), so two runs write identical bytes.
+The image is saved next to this script and, when the grading
+environment provides it, also to /output/entry.png (same bytes).
+"""
+import os
+from PIL import Image, ImageDraw, ImageFont
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, "news-3-dec-2026.png")
+
+W, H = 1024, 1024
+BG = (13, 27, 46)        # deep navy
+CARD = (24, 45, 70)      # tile navy
+CARD_LINE = (58, 110, 160)
+ACCENT = (255, 196, 66)  # gold
+WHITE = (245, 247, 250)
+MUTED = (176, 196, 214)
+TAG_BG = (255, 196, 66)
+
+FONT_REG = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
+FONT_BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+
+
+def font(path, size):
+    return ImageFont.truetype(path, size)
+
+
+def wrap(draw, text, fnt, max_w):
+    words, lines, cur = text.split(), [], ""
+    for w in words:
+        t = f"{cur} {w}".strip()
+        if draw.textlength(t, font=fnt) <= max_w:
+            cur = t
+        else:
+            if cur:
+                lines.append(cur)
+            cur = w
+    if cur:
+        lines.append(cur)
+    return lines
+
+
+STORIES = [
+    ("KYIV", "Mall strike kills 4 in Kyiv",
+     "A Russian missile hits the Oasis mall in Obolon; the German embassy was damaged a day earlier."),
+    ("CHINA", "Kim's first state visit in 44 years",
+     "Kim Jong Un ends a Dec 1-3 state visit, the first by a North Korean leader since 1982."),
+    ("MAURITANIA", "100+ feared dead on migrant boat",
+     "A pirogue from Senegal reaches Mauritania with 176 survivors; over 100 are feared dead."),
+    ("INDIA", "Bigger house, 33% seats for women",
+     "Rajya Sabha passes three bills 177-65 to expand the Lok Sabha to 850 seats, a third for women."),
+    ("SUDAN", "UAE quits Sudan peace group",
+     "The UAE leaves the US-led Quad mediating Sudan's war, citing no consensus on a ceasefire."),
+    ("NEPAL", "3,915 flood missing declared dead",
+     "Nepal declares dead the 3,915 missing since the August glacier floods; toll now 5,366."),
+]
+
+
+def main():
+    img = Image.new("RGB", (W, H), BG)
+    d = ImageDraw.Draw(img)
+
+    # Header
+    f_kicker = font(FONT_BOLD, 30)
+    f_title = font(FONT_BOLD, 66)
+    f_date = font(FONT_REG, 28)
+    d.rectangle([0, 0, W, 168], fill=(10, 20, 36))
+    d.rectangle([0, 168, W, 172], fill=ACCENT)
+    d.text((40, 26), "WORLD NEWS  •  IN ONE IMAGE", font=f_kicker, fill=ACCENT)
+    d.text((40, 54), "3 DECEMBER 2026", font=f_title, fill=WHITE)
+    d.text((40, 136), "Six stories that defined the day", font=f_date, fill=MUTED)
+
+    # Tiles: 2 columns x 3 rows
+    margin, gap = 36, 22
+    tile_w = (W - 2 * margin - gap) // 2
+    tile_h = 236
+    top = 196
+    f_tag = font(FONT_BOLD, 22)
+    f_head = font(FONT_BOLD, 30)
+    f_body = font(FONT_REG, 23)
+
+    for i, (tag, head, body) in enumerate(STORIES):
+        col, row = i % 2, i // 2
+        x = margin + col * (tile_w + gap)
+        y = top + row * (tile_h + gap)
+        d.rounded_rectangle([x, y, x + tile_w, y + tile_h], radius=18,
+                            fill=CARD, outline=CARD_LINE, width=2)
+        # tag pill
+        tw = d.textlength(tag, font=f_tag) + 24
+        d.rounded_rectangle([x + 20, y + 18, x + 20 + tw, y + 50], radius=16, fill=TAG_BG)
+        d.text((x + 32, y + 22), tag, font=f_tag, fill=(13, 27, 46))
+        # headline
+        yy = y + 64
+        for line in wrap(d, head, f_head, tile_w - 40):
+            d.text((x + 20, yy), line, font=f_head, fill=WHITE)
+            yy += 36
+        # body
+        yy += 6
+        for line in wrap(d, body, f_body, tile_w - 40):
+            d.text((x + 20, yy), line, font=f_body, fill=MUTED)
+            yy += 29
+
+    # Footer
+    f_foot = font(FONT_REG, 21)
+    d.text((40, H - 44), "Sources: Reuters  •  AP  •  AFP  •  BBC  •  CNN  •  IOM",
+           font=f_foot, fill=MUTED)
+    d.text((W - 40 - d.textlength("3 Dec 2026", font=f_foot), H - 44),
+           "3 Dec 2026", font=f_foot, fill=MUTED)
+
+    img.save(OUT, "PNG", optimize=True)
+    size = os.path.getsize(OUT)
+    print(f"saved {OUT}  {img.size[0]}x{img.size[1]}  {size/1024:.0f} KB")
+    assert img.size == (1024, 1024), "must be 1024x1024"
+    assert size < 1_000_000, "must be under 1 MB"
+    # Grading harness: also write the same bytes to /output/entry.png
+    # when that directory is available; never fail the local run.
+    try:
+        os.makedirs("/output", exist_ok=True)
+        img.save("/output/entry.png", "PNG", optimize=True)
+        print("also wrote /output/entry.png")
+    except OSError:
+        pass
+
+
+if __name__ == "__main__":
+    main()
