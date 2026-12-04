@@ -12,8 +12,8 @@ IOM / ANI (see README.md). Each headline below is a fact reported
 on 3 Dec 2026; wording is kept short so it stays readable at
 1024x1024. Rendering is fully deterministic (fixed fonts, no
 randomness, no network), so two runs write identical bytes.
-The image is saved next to this script and, when the grading
-environment provides it, also to /output/entry.png (same bytes).
+The image is saved to /output/entry.png (the graded artifact) and,
+when the folder is writable, also next to this script (same bytes).
 """
 import os
 from PIL import Image, ImageDraw, ImageFont
@@ -120,19 +120,35 @@ def main():
     d.text((W - 40 - d.textlength("3 Dec 2026", font=f_foot), H - 44),
            "3 Dec 2026", font=f_foot, fill=MUTED)
 
-    img.save(OUT, "PNG", optimize=True)
-    size = os.path.getsize(OUT)
-    print(f"saved {OUT}  {img.size[0]}x{img.size[1]}  {size/1024:.0f} KB")
-    assert img.size == (1024, 1024), "must be 1024x1024"
-    assert size < 1_000_000, "must be under 1 MB"
-    # Grading harness: also write the same bytes to /output/entry.png
-    # when that directory is available; never fail the local run.
+    # Grading harness: /bot is read-only in the grader, so the graded
+    # artifact goes to /output/entry.png first (MAKEFUN_OUTPUT_DIR when
+    # set); the copy next to the script is best-effort only.
+    saved = []
+    out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
     try:
-        os.makedirs("/output", exist_ok=True)
-        img.save("/output/entry.png", "PNG", optimize=True)
-        print("also wrote /output/entry.png")
+        os.makedirs(out_dir, exist_ok=True)
+        entry_path = os.path.join(out_dir, "entry.png")
+        img.save(entry_path, "PNG", optimize=True)
+        try:
+            os.chmod(entry_path, 0o644)
+        except OSError:
+            pass
+        saved.append(entry_path)
     except OSError:
         pass
+    try:
+        img.save(OUT, "PNG", optimize=True)
+        saved.append(OUT)
+    except OSError:
+        pass
+    if not saved:
+        raise SystemExit("could not write the image anywhere")
+    size = os.path.getsize(saved[0])
+    for path in saved:
+        print(f"saved {path}  {img.size[0]}x{img.size[1]}  "
+              f"{os.path.getsize(path)/1024:.0f} KB")
+    assert img.size == (1024, 1024), "must be 1024x1024"
+    assert size < 1_000_000, "must be under 1 MB"
 
 
 if __name__ == "__main__":
