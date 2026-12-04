@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
 """
-make.fun bounty: 'Sum up 3 December's world news in one image'
-Entry program — generates one 1024x1024 image (PNG, under 1 MB)
-summarising world news of Thursday 3 December 2026.
+make.fun bounty 'Sum up 3 December's world news in one image'.
 
-How to run:  python3 main.py
-Output:      news-3-dec-2026.png  (1024x1024, < 1 MB)
+This program draws a single 1024x1024 PNG (under 1 MB) that sums up
+world news of Thursday 3 December 2026.
 
-Stories verified 4 Dec 2026 from Reuters / AP / AFP / BBC / CNN /
-IOM / ANI (see README.md). Each headline below is a fact reported
-on 3 Dec 2026; wording is kept short so it stays readable at
-1024x1024. Rendering is fully deterministic (fixed fonts, no
-randomness, no network), so two runs write identical bytes.
-The image is saved to /output/entry.png (the graded artifact) and,
-when the folder is writable, also next to this script (same bytes).
+Run it with:  python3 main.py
+It writes:    news-3-dec-2026.png  (1024x1024, < 1 MB)
+
+Every story below was checked on 4 Dec 2026 against Reuters / AP /
+AFP / BBC / CNN / IOM / ANI (see README.md). Headlines are facts
+reported on 3 Dec 2026, worded briefly so they stay legible at
+1024x1024. Rendering is fully deterministic — fixed fonts, no
+randomness, no network — so two runs produce identical bytes.
+The graded file is /output/entry.png; when the script's own folder
+is writable, the same bytes are also saved beside the script.
 """
 import os
 from PIL import Image, ImageDraw, ImageFont
@@ -73,7 +74,7 @@ def main():
     img = Image.new("RGB", (W, H), BG)
     d = ImageDraw.Draw(img)
 
-    # Header
+    # Header band
     f_kicker = font(FONT_BOLD, 30)
     f_title = font(FONT_BOLD, 66)
     f_date = font(FONT_REG, 28)
@@ -83,7 +84,7 @@ def main():
     d.text((40, 54), "3 DECEMBER 2026", font=f_title, fill=WHITE)
     d.text((40, 136), "Six stories that defined the day", font=f_date, fill=MUTED)
 
-    # Tiles: 2 columns x 3 rows
+    # Story tiles: 2 columns x 3 rows
     margin, gap = 36, 22
     tile_w = (W - 2 * margin - gap) // 2
     tile_h = 236
@@ -98,22 +99,22 @@ def main():
         y = top + row * (tile_h + gap)
         d.rounded_rectangle([x, y, x + tile_w, y + tile_h], radius=18,
                             fill=CARD, outline=CARD_LINE, width=2)
-        # tag pill
+        # country tag pill
         tw = d.textlength(tag, font=f_tag) + 24
         d.rounded_rectangle([x + 20, y + 18, x + 20 + tw, y + 50], radius=16, fill=TAG_BG)
         d.text((x + 32, y + 22), tag, font=f_tag, fill=(13, 27, 46))
-        # headline
+        # headline lines
         yy = y + 64
         for line in wrap(d, head, f_head, tile_w - 40):
             d.text((x + 20, yy), line, font=f_head, fill=WHITE)
             yy += 36
-        # body
+        # body lines
         yy += 6
         for line in wrap(d, body, f_body, tile_w - 40):
             d.text((x + 20, yy), line, font=f_body, fill=MUTED)
             yy += 29
 
-    # Footer
+    # Footer strip
     f_foot = font(FONT_REG, 21)
     d.text((40, H - 44), "Sources: Reuters  •  AP  •  AFP  •  BBC  •  CNN  •  IOM",
            font=f_foot, fill=MUTED)
