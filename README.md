@@ -44,20 +44,3 @@
    aturan tunggu diubah dari 12 tahun jadi ~6 minggu.
    (CNN, AP, Reuters — 3 Des 2026)
 
-## Yang masih dibutuhkan untuk submit (BELUM dikirim)
-
-1. Repo GitHub publik baru atas nama becaxbento52 berisi `main.py`,
-   `news-3-dec-2026.png`, `LICENSE` (dan README ini) — dibuat setelah bounty
-   dibuka (2 Des), main.py di root. Belum dibuat/diupload.
-2. **Transcript sesi AI yang membangun entry ini** — bounty ini MEWAJIBKAN
-   transcript coding-agent diupload di setiap submission (berbeda dengan
-   bounty nonogram yang tidak mewajibkan). Transcript harus disimpan sejak
-   awal build.
-3. Submit di halaman bounty memakai dompet Solana @becax-182 yang sudah
-   tertaut (tanda tangan "make.fun entry v1", berlaku 10 menit) — hanya bisa
-   dilakukan user/pemilik dompet, bukan asisten.
-
-Catatan jujur: bounty 29 Nov yang sama menarik 14.739 entri dan hanya 50
-besar yang dibayar; bounty ini sudah punya entri dengan judge win rate
-92–96%. Ini peluang paralel kecil, bukan penghasilan yang bisa diandalkan.
-Jalur utama tetap nonogram (tutup 4 Des 19:00 WIB) dan DM UMKM.
